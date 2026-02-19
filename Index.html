@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chord Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1410;
+    --paper: #f5f0e8;
+    --aged: #e8dfc8;
+    --accent: #8b4513;
+    --accent2: #2c5f7a;
+    --chord-color: #8b4513;
+    --faded: #9a8a78;
+    --white-key: #faf7f0;
+    --black-key: #2a2018;
+    --active-key: #8b4513;
+    --active-black: #c47a30;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 17px;
+    min-height: 100vh;
+  }
+
+  /* Subtle paper texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      repeating-linear-gradient(0deg, transparent, transparent 28px, rgba(0,0,0,0.03) 28px, rgba(0,0,0,0.03) 29px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 48px; }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-style: italic;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .header .subtitle {
+    color: var(--faded);
+    font-size: 0.9rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .header-line {
+    width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--faded), transparent);
+    margin: 16px auto;
+  }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 40px; border-bottom: 1px solid var(--faded); }
+  .tab {
+    padding: 10px 28px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faded);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Upload bar */
+  .upload-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+    padding: 14px 18px;
+    background: var(--aged);
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 2px;
+  }
+  .upload-bar label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 7px 16px;
+    background: var(--white-key);
+    border: 1px solid rgba(139,69,19,0.3);
+    border-radius: 2px;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .upload-bar label:hover { background: var(--accent); color: white; }
+  .upload-bar input[type=file] { display: none; }
+  .upload-bar .upload-hint { font-size: 0.82rem; color: var(--faded); font-style: italic; }
+  .upload-bar .file-name { font-size: 0.85rem; color: var(--accent2); font-weight: 600; }
+
+  /* Song panel */
+  .song-panel { display: none; }
+  .song-panel.active { display: block; }
+
+  /* Song info */
+  .song-meta { margin-bottom: 32px; }
+  .song-meta h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-style: italic;
+    color: var(--ink);
+  }
+  .song-meta .artist { color: var(--faded); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* Chord annotations box */
+  .chord-legend {
+    background: var(--aged);
+    border-left: 3px solid var(--accent);
+    padding: 14px 18px;
+    margin-bottom: 36px;
+    font-size: 0.85rem;
+  }
+  .chord-legend strong { display: block; margin-bottom: 6px; font-family: 'Playfair Display', serif; font-size: 1rem; }
+  .chord-legend .legend-items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .legend-chip {
+    padding: 2px 10px;
+    background: var(--white-key);
+    border: 1px solid rgba(139,69,19,0.2);
+    border-radius: 20px;
+    font-size: 0.78rem;
+    color: var(--chord-color);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 600;
+  }
+  .legend-chip:hover { background: var(--accent); color: white; }
+
+  /* Song sections */
+  .section { margin-bottom: 40px; }
+  .section-label {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    color: var(--faded);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--aged);
+  }
+
+  /* Lines */
+  .lyric-line { margin-bottom: 22px; display: block; }
+  .chord-line { display: flex; flex-wrap: wrap; gap: 0; align-items: flex-end; margin-bottom: 1px; min-height: 22px; }
+
+  .chord-block { display: inline-flex; flex-direction: column; align-items: flex-start; margin-right: 16px; }
+
+  .chord-tag {
+    font-family: 'Crimson Pro', serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--chord-color);
+    cursor: pointer;
+    padding: 1px 5px;
+    border-radius: 2px;
+    transition: all 0.15s;
+    position: relative;
+    border: 1px solid transparent;
+    letter-spacing: 0.02em;
+  }
+  .chord-tag:hover { background: rgba(139,69,19,0.1); border-color: rgba(139,69,19,0.2); }
+  .chord-tag.active { background: var(--accent); color: white; }
+
+  .lyric-text {
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .lyric-only { font-size: 1.05rem; line-height: 1.7; padding: 2px 0; }
+
+  /* Tooltip */
+  .tooltip {
+    position: absolute;
+    z-index: 100;
+    background: var(--black-key);
+    color: var(--paper);
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--black-key);
+  }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .t-chord { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; color: var(--active-key); }
+  .tooltip .t-notes { color: #c8b89a; font-size: 0.8rem; letter-spacing: 0.05em; }
+
+  /* ---- LIBRARY TAB ---- */
+  .library-panel { display: none; }
+  .library-panel.active { display: block; }
+
+  .search-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    align-items: center;
+  }
+  .search-bar input {
+    flex: 1;
+    padding: 11px 16px;
+    background: var(--white-key);
+    border: 1px solid rgba(0,0,0,0.15);
+    border-radius: 2px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-bar input:focus { border-color: var(--accent); }
+  .search-bar input::placeholder { color: var(--faded); font-style: italic; }
+
+  .chord-results { margin-bottom: 40px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .chord-result-btn {
+    padding: 6px 16px;
+    background: var(--aged);
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 20px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--chord-color);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chord-result-btn:hover, .chord-result-btn.selected { background: var(--accent); color: white; border-color: var(--accent); }
+
+  /* Chord detail */
+  .chord-detail {
+    background: var(--aged);
+    border: 1px solid rgba(0,0,0,0.08);
+    padding: 28px;
+    border-radius: 2px;
+    display: none;
+  }
+  .chord-detail.visible { display: block; }
+  .chord-detail h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-style: italic;
+    margin-bottom: 4px;
+    color: var(--ink);
+  }
+  .chord-detail .notes-list {
+    font-size: 1rem;
+    color: var(--faded);
+    margin-bottom: 28px;
+    letter-spacing: 0.05em;
+  }
+  .chord-detail .notes-list strong { color: var(--accent); }
+
+  /* Piano */
+  .piano-wrap { overflow-x: auto; padding-bottom: 8px; }
+  .piano {
+    display: flex;
+    position: relative;
+    height: 130px;
+    user-select: none;
+    width: max-content;
+  }
+  .key-white {
+    width: 38px;
+    height: 130px;
+    background: var(--white-key);
+    border: 1px solid #c8b89a;
+    border-radius: 0 0 4px 4px;
+    position: relative;
+    z-index: 1;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .key-white.lit { background: var(--active-key); border-color: var(--accent); }
+  .key-white .note-name {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.65rem;
+    color: var(--faded);
+    font-family: 'Crimson Pro', serif;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .key-white.lit .note-name { color: white; }
+
+  .key-black {
+    width: 24px;
+    height: 80px;
+    background: var(--black-key);
+    border-radius: 0 0 3px 3px;
+    position: absolute;
+    z-index: 2;
+    transition: background 0.15s;
+  }
+  .key-black.lit { background: var(--active-black); }
+
+  /* All notes label */
+  .all-notes {
+    margin-top: 16px;
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+  .all-notes .note-pill {
+    display: inline-block;
+    padding: 3px 12px;
+    background: var(--white-key);
+    border: 1px solid rgba(139,69,19,0.25);
+    border-radius: 20px;
+    margin: 3px;
+    font-weight: 600;
+    color: var(--chord-color);
+    font-size: 0.88rem;
+  }
+  .all-notes .note-pill.black-note { background: var(--black-key); color: var(--active-black); border-color: var(--black-key); }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--faded); font-style: italic; font-size: 1.1rem; }
+
+  /* Add chord form */
+  .add-chord-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 28px;
+    padding: 7px 16px;
+    background: none;
+    border: 1px dashed rgba(139,69,19,0.35);
+    border-radius: 2px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.88rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .add-chord-toggle:hover { background: rgba(139,69,19,0.07); border-style: solid; }
+
+  .add-chord-form {
+    display: none;
+    background: var(--aged);
+    border: 1px solid rgba(0,0,0,0.08);
+    padding: 24px;
+    border-radius: 2px;
+    margin-bottom: 32px;
+  }
+  .add-chord-form.open { display: block; }
+  .add-chord-form h4 {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faded); }
+  .form-group input {
+    padding: 8px 12px;
+    background: var(--white-key);
+    border: 1px solid rgba(0,0,0,0.15);
+    border-radius: 2px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+    min-width: 140px;
+  }
+  .form-group input:focus { border-color: var(--accent); }
+  .form-group input::placeholder { color: var(--faded); font-style: italic; }
+  .form-error { font-size: 0.8rem; color: #c0392b; font-style: italic; min-height: 1.2em; margin-top: 4px; }
+  .form-actions { display: flex; gap: 10px; }
+  .btn-primary {
+    padding: 8px 20px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 2px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.88rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary {
+    padding: 8px 16px;
+    background: none;
+    border: 1px solid rgba(0,0,0,0.15);
+    border-radius: 2px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.88rem;
+    color: var(--faded);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--faded); color: var(--ink); }
+  .custom-badge {
+    font-size: 0.65rem;
+    background: var(--accent2);
+    color: white;
+    padding: 1px 5px;
+    border-radius: 10px;
+    vertical-align: middle;
+    margin-left: 3px;
+  }
+
+  /* Edit mode */
+  .edit-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: #fffbf5;
+    border: 1px solid rgba(139,69,19,0.2);
+    border-radius: 2px;
+    flex-wrap: wrap;
+  }
+  .edit-bar .edit-hint { font-size: 0.82rem; color: var(--faded); font-style: italic; flex: 1; min-width: 160px; }
+  .btn-edit-mode {
+    padding: 6px 14px;
+    background: none;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .btn-edit-mode:hover, .btn-edit-mode.active { background: var(--accent); color: white; }
+  .btn-edit-done {
+    padding: 6px 14px;
+    background: var(--accent2);
+    border: none;
+    border-radius: 2px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: white;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+    display: none;
+  }
+  .btn-edit-done.visible { display: inline-block; }
+
+  /* Edit mode tokens */
+  body.edit-mode .chord-tag { cursor: pointer; }
+  body.edit-mode .chord-tag:hover { background: rgba(44,95,122,0.15); border-color: var(--accent2); color: var(--accent2); }
+  body.edit-mode .chord-tag.demoted {
+    color: var(--ink) !important;
+    background: rgba(0,0,0,0.05) !important;
+    border-color: rgba(0,0,0,0.1) !important;
+    font-weight: 400;
+    text-decoration: line-through;
+    text-decoration-color: var(--faded);
+  }
+
+  /* Editable lyric tokens */
+  .lyric-token {
+    display: inline;
+    padding: 1px 3px;
+    border-radius: 2px;
+    cursor: default;
+    border: 1px solid transparent;
+    transition: all 0.12s;
+  }
+  body.edit-mode .lyric-token {
+    cursor: pointer;
+    border-color: rgba(0,0,0,0.08);
+    background: rgba(0,0,0,0.03);
+  }
+  body.edit-mode .lyric-token:hover { background: rgba(139,69,19,0.1); border-color: rgba(139,69,19,0.25); color: var(--accent); }
+  body.edit-mode .lyric-token.promoted {
+    color: var(--chord-color) !important;
+    background: rgba(139,69,19,0.08) !important;
+    border-color: rgba(139,69,19,0.2) !important;
+    font-weight: 600;
+  }
+
+  .edit-mode-legend {
+    display: none;
+    font-size: 0.78rem;
+    color: var(--faded);
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    background: rgba(44,95,122,0.06);
+    border-left: 2px solid var(--accent2);
+    border-radius: 0 2px 2px 0;
+  }
+  body.edit-mode .edit-mode-legend { display: block; }
+  @media (max-width: 600px) {
+    .app { padding: 24px 16px 60px; }
+    .chord-line { gap: 0; }
+    .chord-block { margin-right: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Chord Sheet</h1>
+    <div class="header-line"></div>
+    <p class="subtitle">Interactive Song &amp; Chord Reference</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('song')">♪ Songtekst</button>
+    <button class="tab" onclick="switchTab('library')">♭ Akkoordbibliotheek</button>
+  </div>
+
+  <!-- SONG TAB -->
+  <div class="song-panel active" id="tab-song">
+    <div class="upload-bar">
+      <label>
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        Laad liedje
+        <input type="file" accept=".txt,.docx" onchange="handleUpload(this)">
+      </label>
+      <span class="upload-hint" id="upload-hint">Ondersteunt .txt en .docx bestanden in akkoord/tekst formaat</span>
+    </div>
+    <div id="song-content"></div>
+    <div class="edit-bar" id="edit-bar" style="display:none;">
+      <span class="edit-hint">Bewerkingsmodus: klik op een woord om het als akkoord te markeren, of klik op een akkoord om het te demarken.</span>
+      <button class="btn-edit-mode active" id="btn-edit-toggle" onclick="toggleEditMode()">✎ Bewerken aan</button>
+      <button class="btn-edit-done visible" id="btn-edit-done" onclick="toggleEditMode()">✓ Klaar</button>
+    </div>
+    <div class="edit-mode-legend" id="edit-legend">
+      <strong>Bewerkingsmodus actief</strong> — Klik op een <span style="color:var(--chord-color);font-weight:600;">akkoord</span> om het te demarken &nbsp;|&nbsp; Klik op een <span style="border:1px solid rgba(0,0,0,0.15);padding:0 4px;border-radius:2px;">woord</span> in de lyriek om het als akkoord te markeren
+    </div>
+
+  </div><!-- /tab-song -->
+
+  <!-- LIBRARY TAB -->
+  <div class="library-panel" id="tab-library">
+    <div class="search-bar">
+      <input type="text" id="chord-search" placeholder="Zoek akkoord… bijv. Gmaj7, Am, D aug" oninput="searchChords(this.value)" autocomplete="off">
+    </div>
+
+    <button class="add-chord-toggle" onclick="toggleAddForm()">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Akkoord toevoegen
+    </button>
+
+    <div class="add-chord-form" id="add-chord-form">
+      <h4>Nieuw akkoord toevoegen</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Akkoordnaam</label>
+          <input type="text" id="new-chord-name" placeholder="bijv. Esus4" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Noten (kommagescheiden)</label>
+          <input type="text" id="new-chord-notes" placeholder="bijv. E, A, B" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-error" id="form-error"></div>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="saveCustomChord()">Opslaan</button>
+        <button class="btn-secondary" onclick="toggleAddForm()">Annuleren</button>
+      </div>
+    </div>
+
+    <div class="chord-results" id="chord-results"></div>
+    <div class="chord-detail" id="chord-detail">
+      <h3 id="detail-name"></h3>
+      <div class="notes-list" id="detail-notes-text"></div>
+      <div class="piano-wrap"><div class="piano" id="detail-piano"></div></div>
+      <div class="all-notes" id="detail-pills"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip">
+  <div class="t-chord" id="t-chord"></div>
+  <div class="t-notes" id="t-notes"></div>
+</div>
+
+<script>
+// ============================================================
+// CHORD DATABASE
+// ============================================================
+const CHORD_DB = {
+  // -- Major --
+  'C':     ['C','E','G'],
+  'Cm':    ['C','Eb','G'],
+  'Cmaj7': ['C','E','G','B'],
+  'Cm7':   ['C','Eb','G','Bb'],
+  'C7':    ['C','E','G','Bb'],
+  'Cadd9': ['C','E','G','D'],
+  'Csus2': ['C','D','G'],
+  'Csus4': ['C','F','G'],
+  'D':     ['D','F#','A'],
+  'Dm':    ['D','F','A'],
+  'Dmaj7': ['D','F#','A','C#'],
+  'Dm7':   ['D','F','A','C'],
+  'D7':    ['D','F#','A','C'],
+  'Dadd9': ['D','F#','A','E'],
+  'Dsus2': ['D','E','A'],
+  'Dsus4': ['D','G','A'],
+  'D aug': ['D','F#','A#'],
+  'Daug':  ['D','F#','A#'],
+  'E':     ['E','G#','B'],
+  'Em':    ['E','G','B'],
+  'Emaj7': ['E','G#','B','D#'],
+  'Em7':   ['E','G','B','D'],
+  'E7':    ['E','G#','B','D'],
+  'Eadd9': ['E','G#','B','F#'],
+  'Em add9': ['E','G','B','F#'],
+  'Emadd9':  ['E','G','B','F#'],
+  'F':     ['F','A','C'],
+  'Fm':    ['F','Ab','C'],
+  'Fmaj7': ['F','A','C','E'],
+  'Fm7':   ['F','Ab','C','Eb'],
+  'F7':    ['F','A','C','Eb'],
+  'F#':    ['F#','A#','C#'],
+  'F#m':   ['F#','A','C#'],
+  'F#maj7':['F#','A#','C#','F'],
+  'F#m7':  ['F#','A','C#','E'],
+  'F#7':   ['F#','A#','C#','E'],
+  'G':     ['G','B','D'],
+  'Gm':    ['G','Bb','D'],
+  'Gmaj7': ['G','B','D','F#'],
+  'Gm7':   ['G','Bb','D','F'],
+  'G7':    ['G','B','D','F'],
+  'Gadd9': ['G','B','D','A'],
+  'Gsus4': ['G','C','D'],
+  'A':     ['A','C#','E'],
+  'Am':    ['A','C','E'],
+  'Amaj7': ['A','C#','E','G#'],
+  'Am7':   ['A','C','E','G'],
+  'A7':    ['A','C#','E','G'],
+  'Asus2': ['A','B','E'],
+  'Asus4': ['A','D','E'],
+  'B':     ['B','D#','F#'],
+  'Bm':    ['B','D','F#'],
+  'Bmaj7': ['B','D#','F#','A#'],
+  'Bm7':   ['B','D','F#','A'],
+  'B7':    ['B','D#','F#','A'],
+  'Bb':    ['Bb','D','F'],
+  'Bbm':   ['Bb','Db','F'],
+  'Bbmaj7':['Bb','D','F','A'],
+  'Bb7':   ['Bb','D','F','Ab'],
+  'Cm':    ['C','Eb','G'],
+};
+
+// Piano layout: one octave C3-B3 + C4-B4 (two octaves visible)
+const WHITE_NOTES = ['C','D','E','F','G','A','B','C','D','E','F','G','A','B'];
+const WHITE_OCTAVES = [3,3,3,3,3,3,3,4,4,4,4,4,4,4];
+// black key positions (offset in px from white key left edge)
+// Index into white keys: after C=0, D=1, E=2, F=3, G=4, A=5, B=6 (within each 7)
+const BLACK_POSITIONS = [0,1,3,4,5]; // indices of white keys that have a black key to their right... actually: C,D,F,G,A
+const NOTE_ORDER = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const ENHARMONIC = {'Db':'C#','Eb':'D#','Fb':'E','Gb':'F#','Ab':'G#','Bb':'A#','Cb':'B'};
+
+function normalize(n) { return ENHARMONIC[n] || n; }
+
+function buildPiano(notes) {
+  // notes: array of note names (no octave)
+  const litNotes = new Set(notes.map(normalize));
+  const piano = document.getElementById('detail-piano');
+  piano.innerHTML = '';
+
+  const whiteNames = ['C','D','E','F','G','A','B'];
+  // C3..B4 (14 white keys)
+  const whites = [];
+  for(let oct=3; oct<=4; oct++) {
+    for(const wn of whiteNames) whites.push({note:wn, oct});
+  }
+
+  // black key map: which white key index has a black to the right
+  // C->C#, D->D#, F->F#, G->G#, A->A#  (not E, B)
+  const blackAfter = {C:'C#',D:'D#',F:'F#',G:'G#',A:'A#'};
+
+  const W = 38, BW = 24, BH = 80;
+  piano.style.width = (whites.length * W) + 'px';
+  piano.style.height = '130px';
+
+  whites.forEach((w,i) => {
+    const div = document.createElement('div');
+    div.className = 'key-white';
+    div.style.left = (i*W)+'px';
+    div.style.position = 'absolute';
+    if(litNotes.has(w.note)) div.classList.add('lit');
+    const nm = document.createElement('span');
+    nm.className = 'note-name';
+    nm.textContent = w.note + w.oct;
+    div.appendChild(nm);
+    piano.appendChild(div);
+
+    // black key after?
+    if(blackAfter[w.note]) {
+      const bn = blackAfter[w.note];
+      const bdiv = document.createElement('div');
+      bdiv.className = 'key-black';
+      bdiv.style.left = (i*W + W - BW/2)+'px';
+      bdiv.style.top = '0';
+      if(litNotes.has(bn)) bdiv.classList.add('lit');
+      piano.appendChild(bdiv);
+    }
+  });
+}
+
+function showChordDetail(name, notes, isCustom) {
+  const detail = document.getElementById('chord-detail');
+  detail.classList.add('visible');
+  document.getElementById('detail-name').innerHTML = name + (isCustom ? '<span class="custom-badge" style="font-size:0.75rem;vertical-align:middle;margin-left:8px;">eigen</span>' : '');
+  document.getElementById('detail-notes-text').innerHTML = 'Noten: <strong>' + notes.join(' – ') + '</strong>';
+  buildPiano(notes);
+
+  const pills = document.getElementById('detail-pills');
+  pills.innerHTML = 'Alle noten: ' + notes.map(n => {
+    const isBlack = NOTE_ORDER.indexOf(normalize(n)) % 2 !== 0 || ['C#','D#','F#','G#','A#','Eb','Ab','Bb','Db','Gb'].includes(n);
+    return `<span class="note-pill${isBlack?' black-note':''}">${n}</span>`;
+  }).join('');
+
+  // mark selected button
+  document.querySelectorAll('.chord-result-btn').forEach(b => b.classList.remove('selected'));
+  const btn = [...document.querySelectorAll('.chord-result-btn')].find(b => b.dataset.name === name);
+  if(btn) btn.classList.add('selected');
+}
+
+function toggleAddForm() {
+  const form = document.getElementById('add-chord-form');
+  const isOpen = form.classList.toggle('open');
+  if(isOpen) {
+    document.getElementById('new-chord-name').focus();
+    document.getElementById('form-error').textContent = '';
+  } else {
+    document.getElementById('new-chord-name').value = '';
+    document.getElementById('new-chord-notes').value = '';
+  }
+}
+
+function saveCustomChord() {
+  const nameEl = document.getElementById('new-chord-name');
+  const notesEl = document.getElementById('new-chord-notes');
+  const errorEl = document.getElementById('form-error');
+
+  const name = nameEl.value.trim();
+  const notesRaw = notesEl.value.trim();
+
+  if(!name) { errorEl.textContent = 'Voer een akkoordnaam in.'; return; }
+
+  const notes = notesRaw.split(/[,\s]+/).map(n => n.trim()).filter(Boolean);
+  if(notes.length < 2) { errorEl.textContent = 'Voer minimaal 2 noten in, gescheiden door komma\'s.'; return; }
+
+  // Validate note names
+  const validNote = /^[A-Ga-g][#b]?$/;
+  const invalid = notes.filter(n => !validNote.test(n));
+  if(invalid.length) { errorEl.textContent = `Ongeldige noten: ${invalid.join(', ')}. Gebruik bijv. C, F#, Bb.`; return; }
+
+  // Capitalize first letter
+  const cleanNotes = notes.map(n => n.charAt(0).toUpperCase() + n.slice(1));
+
+  if(CHORD_DB[name] && !confirm(`"${name}" bestaat al. Overschrijven?`)) return;
+
+  CHORD_DB[name] = cleanNotes;
+
+  // Mark as custom in localStorage
+  try {
+    const custom = JSON.parse(localStorage.getItem('customChords') || '{}');
+    custom[name] = cleanNotes;
+    localStorage.setItem('customChords', JSON.stringify(custom));
+  } catch(e) {}
+
+  errorEl.textContent = '';
+  nameEl.value = '';
+  notesEl.value = '';
+  document.getElementById('add-chord-form').classList.remove('open');
+
+  // Show the new chord immediately
+  const q = document.getElementById('chord-search').value;
+  if(q) searchChords(q); else initLibraryResults();
+  showChordDetail(name, cleanNotes, true);
+}
+
+function initLibraryResults() {
+  const results = document.getElementById('chord-results');
+  if(!results) return;
+  results.innerHTML = '';
+  const common = ['Am','C','D','Dm','E','Em','F','G','Bm','F#m','Gmaj7','Cmaj7'];
+  // Also load any saved custom chords
+  let custom = {};
+  try { custom = JSON.parse(localStorage.getItem('customChords') || '{}'); } catch(e) {}
+  Object.entries(custom).forEach(([k,v]) => { CHORD_DB[k] = v; });
+  const customKeys = Object.keys(custom);
+
+  [...common, ...customKeys.filter(k => !common.includes(k))].forEach(name => {
+    if(!CHORD_DB[name]) return;
+    addResultBtn(results, name, customKeys.includes(name));
+  });
+  const hint = document.createElement('span');
+  hint.style.cssText = 'font-style:italic;color:var(--faded);font-size:0.82rem;display:block;width:100%;margin-top:4px;';
+  hint.textContent = 'Veelgebruikte akkoorden — typ in het zoekveld voor meer';
+  results.appendChild(hint);
+}
+
+function addResultBtn(container, name, isCustom) {
+  const btn = document.createElement('button');
+  btn.className = 'chord-result-btn';
+  btn.dataset.name = name;
+  btn.innerHTML = name + (isCustom ? '<span class="custom-badge">eigen</span>' : '');
+  btn.onclick = () => showChordDetail(name, CHORD_DB[name], isCustom);
+  container.appendChild(btn);
+  return btn;
+}
+
+function searchChords(q) {
+  const results = document.getElementById('chord-results');
+  results.innerHTML = '';
+  if(!q.trim()) { initLibraryResults(); return; }
+  const ql = q.toLowerCase();
+  let custom = {};
+  try { custom = JSON.parse(localStorage.getItem('customChords') || '{}'); } catch(e) {}
+  const matches = Object.keys(CHORD_DB).filter(k => k.toLowerCase().includes(ql));
+  if(!matches.length) {
+    results.innerHTML = '<span style="color:var(--faded);font-style:italic;font-size:0.9rem;">Geen akkoorden gevonden. Voeg het toe via de knop hierboven!</span>';
+    return;
+  }
+  matches.forEach(name => addResultBtn(results, name, !!custom[name]));
+  if(matches.length === 1) showChordDetail(matches[0], CHORD_DB[matches[0]], !!custom[matches[0]]);
+}
+
+// ============================================================
+// SONG RENDERING
+// ============================================================
+
+function lookupChord(name) {
+  if(CHORD_DB[name]) return CHORD_DB[name];
+  // try case-insensitive
+  const k = Object.keys(CHORD_DB).find(k => k.toLowerCase() === name.toLowerCase());
+  return k ? CHORD_DB[k] : null;
+}
+
+function renderSong(song) {
+  currentSong = song;
+  editModeActive = false;
+  document.body.classList.remove('edit-mode');
+  const editBar = document.getElementById('edit-bar');
+  editBar.style.display = 'flex';
+  document.getElementById('btn-edit-toggle').textContent = '✎ Bewerken';
+  document.getElementById('btn-edit-toggle').classList.remove('active');
+  document.getElementById('btn-edit-done').classList.remove('visible');
+
+  const container = document.getElementById('song-content');
+
+  // Meta
+  let html = `<div class="song-meta"><h2>${song.title}</h2>${song.artist ? `<div class="artist">${song.artist}</div>` : ''}</div>`;
+
+  // Collect unique chords for legend
+  const usedChords = new Set();
+  song.sections.forEach(s => s.lines.forEach(l => l.chords.forEach(c => { if(lookupChord(c)) usedChords.add(c); })));
+  if(usedChords.size) {
+    html += `<div class="chord-legend"><strong>Akkoorden in dit liedje</strong><div class="legend-items">`;
+    usedChords.forEach(c => {
+      html += `<span class="legend-chip" onclick="switchTab('library'); document.getElementById('chord-search').value='${c}'; searchChords('${c}');">${c}</span>`;
+    });
+    html += `</div></div>`;
+  }
+
+  song.sections.forEach(sec => {
+    html += `<div class="section"><div class="section-label">${sec.label}</div>`;
+    sec.lines.forEach(line => {
+      html += `<div class="lyric-line">`;
+      // chord row
+      html += `<div class="chord-line">`;
+      line.chords.forEach(c => {
+        const notes = lookupChord(c);
+        const notesStr = notes ? notes.join(' – ') : '?';
+        html += `<div class="chord-block">
+          <span class="chord-tag" data-chord="${c}" data-notes="${notesStr}" onclick="handleChordClick(this)">${c}</span>
+        </div>`;
+      });
+      html += `</div>`;
+      // lyrics row
+      html += `<div class="lyric-only">${line.lyrics}</div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+// Tooltip
+let activeChord = null;
+const tooltip = document.getElementById('tooltip');
+
+function handleChordClick(el) {
+  if(editModeActive) return;
+  if(activeChord === el) {
+    tooltip.classList.remove('visible');
+    el.classList.remove('active');
+    activeChord = null;
+    return;
+  }
+  if(activeChord) { activeChord.classList.remove('active'); }
+  activeChord = el;
+  el.classList.add('active');
+  document.getElementById('t-chord').textContent = el.dataset.chord;
+  document.getElementById('t-notes').textContent = el.dataset.notes;
+
+  // position tooltip relative to element
+  const rect = el.getBoundingClientRect();
+  tooltip.style.position = 'fixed';
+  tooltip.style.bottom = 'auto';
+  tooltip.style.top = (rect.top - 10) + 'px';
+  tooltip.style.left = (rect.left + rect.width/2) + 'px';
+  tooltip.style.transform = 'translate(-50%, -100%)';
+  tooltip.classList.add('visible');
+}
+
+document.addEventListener('click', e => {
+  if(!e.target.classList.contains('chord-tag') && activeChord) {
+    tooltip.classList.remove('visible');
+    activeChord.classList.remove('active');
+    activeChord = null;
+  }
+});
+
+// ============================================================
+// UPLOAD
+// ============================================================
+function handleUpload(input) {
+  const file = input.files[0];
+  if(!file) return;
+
+  const hint = document.getElementById('upload-hint');
+  // Remove any previous filename display
+  const prev = document.querySelector('.file-name');
+  if(prev) prev.remove();
+
+  if(file.name.endsWith('.txt')) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const song = parseTxtSong(e.target.result, file.name.replace(/\.txt$/,''));
+      renderSong(song);
+      const el = document.createElement('span');
+      el.className = 'file-name';
+      el.textContent = file.name;
+      hint.parentNode.insertBefore(el, hint);
+      hint.style.display = 'none';
+    };
+    reader.readAsText(file);
+  } else if(file.name.endsWith('.docx')) {
+    if(typeof mammoth === 'undefined') {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+      s.onload = () => readDocx(file);
+      document.head.appendChild(s);
+    } else {
+      readDocx(file);
+    }
+  }
+}
+
+function readDocx(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    mammoth.extractRawText({arrayBuffer: e.target.result}).then(result => {
+      const song = parseTxtSong(result.value, file.name.replace(/\.docx$/,''));
+      renderSong(song);
+    });
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseTxtSong(text, defaultTitle) {
+  const SECTION_RE = /^(verse|chorus|pre.?chorus|bridge|outro|intro|couplet|refrein|vers|brug|hook|refrain|pre)[\s\d]*/i;
+
+  // Known chord suffixes that can follow a note letter with a space (e.g. "D aug", "Em add9")
+  const SUFFIX_WORDS = /^(aug|dim|add\d?|sus\d?|maj\d?|min\d?|m\d?|7|9|11|13)$/i;
+
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const title = lines[0] || defaultTitle;
+
+  // Token-level chord detection: is this token the start of a chord?
+  function isChordToken(t) {
+    return /^[A-G](#|b)?(maj|min|m|aug|dim|sus|add|M)?\d*$/.test(t);
+  }
+
+  // Parse a chord-line into an array of chord names, grouping "D aug", "Em add9" etc.
+  function parseChordsFromLine(line) {
+    const tokens = line.split(/\s+/);
+    const chords = [];
+    let i = 0;
+    while(i < tokens.length) {
+      const t = tokens[i];
+      if(isChordToken(t)) {
+        // Check if next token is a suffix word that belongs to this chord
+        if(i+1 < tokens.length && SUFFIX_WORDS.test(tokens[i+1])) {
+          chords.push(t + ' ' + tokens[i+1]);
+          i += 2;
+        } else {
+          chords.push(t);
+          i++;
+        }
+      } else {
+        i++; // skip non-chord tokens
+      }
+    }
+    return chords;
+  }
+
+  function isChordLine(l) {
+    const tokens = l.split(/\s+/);
+    let chordCount = 0, total = tokens.length;
+    let i = 0;
+    while(i < tokens.length) {
+      if(isChordToken(tokens[i])) {
+        chordCount++;
+        // consume suffix if present
+        if(i+1 < tokens.length && SUFFIX_WORDS.test(tokens[i+1])) i++;
+      }
+      i++;
+    }
+    return chordCount > 0 && chordCount / total >= 0.5;
+  }
+
+  const sections = [];
+  let currentSection = { label: '', lines: [] };
+  let i = 1;
+
+  while(i < lines.length) {
+    const l = lines[i];
+    if(SECTION_RE.test(l)) {
+      if(currentSection.lines.length) sections.push({...currentSection});
+      currentSection = { label: l, lines: [] };
+    } else if(isChordLine(l)) {
+      const lyrics = (i+1 < lines.length && !isChordLine(lines[i+1]) && !SECTION_RE.test(lines[i+1])) ? lines[++i] : '';
+      const chords = parseChordsFromLine(l);
+      currentSection.lines.push({ chords, lyrics, rawChordLine: l });
+    } else {
+      currentSection.lines.push({ chords: [], lyrics: l });
+    }
+    i++;
+  }
+  if(currentSection.lines.length) sections.push(currentSection);
+  return { title, artist: '', sections };
+}
+
+// ============================================================
+// EDIT MODE
+// ============================================================
+let editModeActive = false;
+let currentSong = null;
+
+function toggleEditMode() {
+  editModeActive = !editModeActive;
+  document.body.classList.toggle('edit-mode', editModeActive);
+  const btn = document.getElementById('btn-edit-toggle');
+  const done = document.getElementById('btn-edit-done');
+  if(editModeActive) {
+    btn.textContent = '✎ Bewerken aan';
+    btn.classList.add('active');
+    done.classList.add('visible');
+    renderEditableSong();
+  } else {
+    btn.textContent = '✎ Bewerken';
+    btn.classList.remove('active');
+    done.classList.remove('visible');
+    // Re-render clean version from current song state
+    renderSong(currentSong);
+  }
+}
+
+function renderEditableSong() {
+  if(!currentSong) return;
+  const container = document.getElementById('song-content');
+  let html = `<div class="song-meta"><h2>${currentSong.title}</h2></div>`;
+
+  currentSong.sections.forEach((sec, si) => {
+    html += `<div class="section"><div class="section-label">${sec.label}</div>`;
+    sec.lines.forEach((line, li) => {
+      html += `<div class="lyric-line">`;
+      // Chord row: each chord is a demotion-able tag
+      if(line.chords.length) {
+        html += `<div class="chord-line">`;
+        line.chords.forEach((c, ci) => {
+          const notes = lookupChord(c);
+          const notesStr = notes ? notes.join(' – ') : '?';
+          html += `<div class="chord-block">
+            <span class="chord-tag" data-chord="${c}" data-notes="${notesStr}"
+              data-si="${si}" data-li="${li}" data-ci="${ci}"
+              onclick="editModeActive ? demoteChord(this) : handleChordClick(this)">${c}</span>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+      // Lyric row: each word is a promotion-able token
+      if(line.lyrics) {
+        html += `<div class="lyric-only">`;
+        line.lyrics.split(/(\s+)/).forEach((word, wi) => {
+          if(/^\s+$/.test(word)) { html += word; return; }
+          html += `<span class="lyric-token" data-si="${si}" data-li="${li}" data-word="${encodeURIComponent(word)}"
+            onclick="editModeActive && promoteWord(this)">${word}</span>`;
+        });
+        html += `</div>`;
+      } else if(!line.chords.length) {
+        html += `<div class="lyric-only">&nbsp;</div>`;
+      }
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function demoteChord(el) {
+  const si = +el.dataset.si, li = +el.dataset.li, ci = +el.dataset.ci;
+  const line = currentSong.sections[si].lines[li];
+  const removed = line.chords.splice(ci, 1)[0];
+  // Move to lyrics as a word
+  line.lyrics = (removed + ' ' + (line.lyrics || '')).trim();
+  renderEditableSong();
+}
+
+function promoteWord(el) {
+  const si = +el.dataset.si, li = +el.dataset.li;
+  const word = decodeURIComponent(el.dataset.word);
+  const line = currentSong.sections[si].lines[li];
+  // Remove from lyrics
+  line.lyrics = line.lyrics.replace(new RegExp('\\b' + word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b'), '').replace(/\s+/g,' ').trim();
+  // Add to chords
+  line.chords.push(word);
+  renderEditableSong();
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0 && name==='song')||(i===1 && name==='library')));
+  document.getElementById('tab-song').classList.toggle('active', name==='song');
+  document.getElementById('tab-library').classList.toggle('active', name==='library');
+  if(name === 'library') {
+    const q = document.getElementById('chord-search').value;
+    if(q) searchChords(q); else initLibraryResults();
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.getElementById('song-content').innerHTML = `
+  <div class="empty-state">
+    <div style="font-size:2rem;margin-bottom:16px;">♪</div>
+    <div>Laad een liedje via de knop hierboven.</div>
+    <div style="font-size:0.85rem;margin-top:8px;">Ondersteunt .txt en .docx bestanden met akkoorden boven de tekst.</div>
+  </div>`;
+
+// Load custom chords from localStorage on startup FIRST
+try {
+  const custom = JSON.parse(localStorage.getItem('customChords') || '{}');
+  Object.entries(custom).forEach(([k,v]) => { CHORD_DB[k] = v; });
+} catch(e) {}
+
+// Show all chords on library load
+document.getElementById('chord-search').addEventListener('focus', function() {
+  if(!this.value) initLibraryResults();
+});
+</script>
+</body>
+</html>
